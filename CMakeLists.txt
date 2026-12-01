@@ -113,6 +113,12 @@ option(
 )
 
 option(
+    BEMAN_EXECUTION_WITH_NATVIS
+    "Embed the debugger visualizers (natvis) into the PDB of consumers linked with an MSVC-style linker. Default: ON. Values: { ON, OFF }."
+    ON
+)
+
+option(
     BEMAN_EXECUTION_EXCEPTIONS_RTTI
     "Build with exceptions and RTTI enabled. Default: ON. Values: { ON, OFF }."
     ON

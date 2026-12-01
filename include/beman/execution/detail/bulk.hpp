@@ -304,14 +304,24 @@ struct bulk_t {
     }
 
   private:
+    // A named class rather than a lambda: a lambda local to a function template gets a name
+    // the Visual Studio natvis engine can't parse, which hides every type mentioning it.
+    template <typename Shape, typename Fn>
+    struct chunked_fn {
+        Fn f;
+
+        template <typename... Args>
+        auto operator()(Shape begin, Shape end, Args&&... args) const
+            noexcept(::std::is_nothrow_invocable_v<Fn&, Shape, Args&...>) -> void {
+            while (begin != end) {
+                ::std::invoke(this->f, begin++, args...);
+            }
+        }
+    };
+
     template <typename Shape, typename Fn>
     static auto wrap_chunked(Fn f) noexcept {
-        return [f = ::std::move(f)]<typename... Args>(Shape begin, Shape end, Args&&... args) noexcept(
-                   ::std::is_nothrow_invocable_v<Fn&, Shape, Args&...>) {
-            while (begin != end) {
-                ::std::invoke(f, begin++, args...);
-            }
-        };
+        return chunked_fn<Shape, Fn>{::std::move(f)};
     }
 
     template <typename Sender>
