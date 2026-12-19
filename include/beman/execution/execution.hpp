@@ -82,6 +82,7 @@ import beman.execution.detail.valid_completion_for;
 import beman.execution.detail.valid_completion_signatures;
 import beman.execution.detail.when_all_with_variant;
 import beman.execution.detail.when_all;
+import beman.execution.detail.when_any;
 import beman.execution.detail.with_awaitable_senders;
 import beman.execution.detail.with_error;
 import beman.execution.detail.within;
@@ -161,6 +162,7 @@ import beman.execution.detail.write_env;
 #include <beman/execution/detail/valid_completion_signatures.hpp>
 #include <beman/execution/detail/when_all_with_variant.hpp>
 #include <beman/execution/detail/when_all.hpp>
+#include <beman/execution/detail/when_any.hpp>
 #include <beman/execution/detail/with_awaitable_senders.hpp>
 #include <beman/execution/detail/with_error.hpp>
 #include <beman/execution/detail/within.hpp>

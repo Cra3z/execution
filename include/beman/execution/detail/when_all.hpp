@@ -28,22 +28,15 @@ import beman.execution.detail.compl_domain;
 import beman.execution.detail.decayed_tuple;
 import beman.execution.detail.decayed_type_list;
 import beman.execution.detail.default_domain;
-import beman.execution.detail.default_impls;
 import beman.execution.detail.dependent_sender;
 import beman.execution.detail.dependent_sender_error;
 import beman.execution.detail.env;
 import beman.execution.detail.env_of_t;
 import beman.execution.detail.error_types_of_t;
-import beman.execution.detail.forward_like;
-import beman.execution.detail.fwd_env;
-import beman.execution.detail.get_env;
 import beman.execution.detail.get_completion_domain;
 import beman.execution.detail.get_domain;
-import beman.execution.detail.get_stop_token;
 import beman.execution.detail.impls_for;
-import beman.execution.detail.inplace_stop_source;
 import beman.execution.detail.is_decay_copyable_sigs;
-import beman.execution.detail.join_env;
 import beman.execution.detail.make_env;
 import beman.execution.detail.make_sender;
 import beman.execution.detail.meta.combine;
@@ -51,10 +44,6 @@ import beman.execution.detail.meta.prepend;
 import beman.execution.detail.meta.to;
 import beman.execution.detail.meta.transform;
 import beman.execution.detail.meta.unique;
-import beman.execution.detail.nested_sender_has_affine;
-import beman.execution.detail.never_stop_token;
-import beman.execution.detail.on_stop_request;
-import beman.execution.detail.prop;
 import beman.execution.detail.sender;
 import beman.execution.detail.sender_in;
 import beman.execution.detail.sends_stopped;
@@ -62,12 +51,12 @@ import beman.execution.detail.set_error;
 import beman.execution.detail.set_stopped;
 import beman.execution.detail.set_value;
 import beman.execution.detail.start;
-import beman.execution.detail.stop_callback_for_t;
-import beman.execution.detail.stop_token_of_t;
 import beman.execution.detail.transform_sender;
 import beman.execution.detail.type_list;
 import beman.execution.detail.value_types_of_t;
+import beman.execution.detail.when_children;
 #else
+#include <beman/execution/detail/basic_sender.hpp>
 #include <beman/execution/detail/compl_domain.hpp>
 #include <beman/execution/detail/common_domain.hpp>
 #include <beman/execution/detail/completion_signatures.hpp>
@@ -75,21 +64,15 @@ import beman.execution.detail.value_types_of_t;
 #include <beman/execution/detail/decayed_tuple.hpp>
 #include <beman/execution/detail/decayed_type_list.hpp>
 #include <beman/execution/detail/default_domain.hpp>
-#include <beman/execution/detail/default_impls.hpp>
 #include <beman/execution/detail/dependent_sender.hpp>
 #include <beman/execution/detail/dependent_sender_error.hpp>
 #include <beman/execution/detail/env.hpp>
 #include <beman/execution/detail/env_of_t.hpp>
 #include <beman/execution/detail/error_types_of_t.hpp>
-#include <beman/execution/detail/forward_like.hpp>
-#include <beman/execution/detail/fwd_env.hpp>
 #include <beman/execution/detail/get_completion_domain.hpp>
 #include <beman/execution/detail/get_domain.hpp>
-#include <beman/execution/detail/get_stop_token.hpp>
 #include <beman/execution/detail/impls_for.hpp>
-#include <beman/execution/detail/inplace_stop_source.hpp>
 #include <beman/execution/detail/is_decay_copyable_sigs.hpp>
-#include <beman/execution/detail/join_env.hpp>
 #include <beman/execution/detail/make_env.hpp>
 #include <beman/execution/detail/make_sender.hpp>
 #include <beman/execution/detail/meta_combine.hpp>
@@ -97,20 +80,16 @@ import beman.execution.detail.value_types_of_t;
 #include <beman/execution/detail/meta_to.hpp>
 #include <beman/execution/detail/meta_transform.hpp>
 #include <beman/execution/detail/meta_unique.hpp>
-#include <beman/execution/detail/nested_sender_has_affine.hpp>
-#include <beman/execution/detail/on_stop_request.hpp>
-#include <beman/execution/detail/prop.hpp>
 #include <beman/execution/detail/sender.hpp>
 #include <beman/execution/detail/sender_in.hpp>
 #include <beman/execution/detail/sends_stopped.hpp>
 #include <beman/execution/detail/set_error.hpp>
 #include <beman/execution/detail/set_stopped.hpp>
 #include <beman/execution/detail/set_value.hpp>
-#include <beman/execution/detail/stop_callback_for_t.hpp>
-#include <beman/execution/detail/stop_token_of_t.hpp>
 #include <beman/execution/detail/transform_sender.hpp>
 #include <beman/execution/detail/type_list.hpp>
 #include <beman/execution/detail/value_types_of_t.hpp>
+#include <beman/execution/detail/when_children.hpp>
 #endif
 
 // ----------------------------------------------------------------------------
@@ -129,36 +108,15 @@ concept valid_when_all_sender =
     (::beman::execution::dependent_sender<Sender> ||
      ::beman::execution::completion_signatures_of_t<Sender>::count_of(::beman::execution::set_value) <= 1uz);
 
-inline constexpr auto make_when_all_env = [](const ::beman::execution::inplace_stop_source& stop_src,
-                                             const auto&                                    env) noexcept {
-    return ::beman::execution::detail::join_env(
-        ::beman::execution::prop{::beman::execution::get_stop_token, stop_src.get_token()}, env);
-};
-
 template <typename Env>
-using when_all_env = decltype(make_when_all_env(::std::declval<::beman::execution::inplace_stop_source>(),
-                                                ::std::declval<::beman::execution::detail::fwd_env_t<Env>>()));
+using when_all_env = when_children_env<Env>;
 
-static_assert(std::same_as<::beman::execution::never_stop_token,
-                           decltype(::beman::execution::get_stop_token(::std::declval<::beman::execution::env<>>()))>);
-static_assert(std::same_as<::beman::execution::inplace_stop_token,
-                           decltype(::beman::execution::get_stop_token(
-                               ::std::declval<when_all_env<::beman::execution::env<>>>()))>);
-
-struct when_all_t {
+struct when_all_t : when_children_affine<when_all_t> {
     template <::beman::execution::sender... Sender>
         requires(0u != sizeof...(Sender)) && (... && beman::execution::detail::valid_when_all_sender<Sender>)
     auto operator()(Sender&&... sender) const
         noexcept((... && ::std::is_nothrow_constructible_v<::std::remove_cvref_t<Sender>, Sender>)) {
         return ::beman::execution::detail::make_sender(*this, {}, ::std::forward<Sender>(sender)...);
-    }
-
-    template <::beman::execution::sender Sender>
-        requires ::beman::execution::detail::nested_sender_has_affine<Sender>
-    static auto affine(Sender&& sndr) {
-        return ::std::forward<Sender>(sndr).apply([](auto&&, auto&&, auto&&... child) {
-            return when_all_t{}(::beman::execution::detail::forward_like<Sender>(child).affine()...);
-        });
     }
 
   private:
@@ -265,7 +223,7 @@ struct when_all_t {
         return typename get_signatures<::std::remove_cvref_t<Sender>, Env...>::type{};
     }
 
-    struct impls_for : ::beman::execution::detail::default_impls {
+    struct impls_for : when_children_impls {
         struct get_attrs_impl {
             template <typename... Children>
             auto operator()(const auto&, const Children&...) const noexcept {
@@ -273,15 +231,6 @@ struct when_all_t {
             }
         };
         static constexpr auto get_attrs{get_attrs_impl{}};
-
-        struct get_env_impl {
-            template <typename State, typename Receiver>
-            auto operator()(auto&&, State& state, const Receiver& receiver) const noexcept {
-                return make_when_all_env(state.stop_src,
-                                         ::beman::execution::detail::fwd_env(::beman::execution::get_env(receiver)));
-            }
-        };
-        static constexpr auto get_env{get_env_impl{}};
 
         struct nonesuch {};
 
@@ -299,7 +248,9 @@ struct when_all_t {
         };
 
         template <typename Receiver, typename... Sender>
-        struct state_type {
+        struct state_type : when_children_state<Receiver, state_type<Receiver, Sender...>> {
+            state_type() noexcept : when_children_state<Receiver, state_type>(sizeof...(Sender)) {}
+
             using env_t = when_all_env<::beman::execution::env_of_t<Receiver>>;
             using copy_fail =
                 ::std::conditional_t<(... && ::beman::execution::detail::is_nothrow_decay_copyable_sigs_v<
@@ -322,15 +273,6 @@ struct when_all_t {
                                 Sender,
                                 env_t,
                                 ::beman::execution::detail::decayed_type_list>...>>>>>>>;
-            using stop_callback = ::beman::execution::stop_callback_for_t<
-                ::beman::execution::stop_token_of_t<::beman::execution::env_of_t<Receiver>>,
-                ::beman::execution::detail::on_stop_request<state_type>>;
-
-            void arrive(Receiver& recvr) noexcept {
-                if (0u == --count)
-                    this->complete(recvr);
-            }
-
             void complete(Receiver& recvr) noexcept {
                 switch (disposition(this->disp)) {
                 case disposition::started:
@@ -342,14 +284,14 @@ struct when_all_t {
                             ::beman::execution::set_value(::std::move(recvr), ::std::move(t)...);
                         };
 
-                        this->on_stop.reset();
+                        this->reset_stop_callback();
                         ::std::apply(
                             [&](auto&... opts) noexcept { ::std::apply(set, ::std::tuple_cat(tie(*opts)...)); },
                             this->values);
                     }
                     break;
                 case disposition::error:
-                    this->on_stop.reset();
+                    this->reset_stop_callback();
                     ::std::visit(
                         [&]<typename Error>(Error& error) noexcept {
                             if constexpr (!::std::same_as<Error, nonesuch>) {
@@ -360,29 +302,16 @@ struct when_all_t {
                     break;
                 case disposition::stopped:
                     if constexpr ((... || ::beman::execution::sends_stopped<Sender, env_t>)) {
-                        this->on_stop.reset();
+                        this->reset_stop_callback();
                         ::beman::execution::set_stopped(::std::move(recvr));
                     }
                     break;
                 }
             }
 
-            auto request_stop() -> void {
-                if (1u == ++this->count)
-                    --this->count;
-                else {
-                    this->stop_src.request_stop();
-                    this->arrive(*this->receiver);
-                }
-            }
-
-            Receiver*                               receiver{};
-            ::std::atomic<::std::size_t>            count{sizeof...(Sender)};
-            ::beman::execution::inplace_stop_source stop_src{};
-            ::std::atomic<disposition>              disp{disposition::started};
-            errors_variant                          errors{};
-            values_tuple                            values{};
-            ::std::optional<stop_callback>          on_stop{::std::nullopt};
+            ::std::atomic<disposition> disp{disposition::started};
+            errors_variant             errors{};
+            values_tuple               values{};
         };
 
         template <typename Receiver>
@@ -404,9 +333,7 @@ struct when_all_t {
         struct start_impl {
             template <typename State, typename Receiver, typename... Ops>
             auto operator()(State& state, Receiver& receiver, Ops&... ops) const noexcept -> void {
-                state.receiver = &receiver;
-                state.on_stop.emplace(::beman::execution::get_stop_token(::beman::execution::get_env(receiver)),
-                                      ::beman::execution::detail::on_stop_request{state});
+                state.register_stop_callback(receiver);
                 (::beman::execution::start(ops), ...);
             }
         };

@@ -82,6 +82,7 @@ list(
     exec-unstoppable.test
     exec-cmplsigs.test
     exec-when-all.test
+    exec-when-any.test
     exec-with-awaitable-senders.test
     exec-within.test
     exec-write-env.test

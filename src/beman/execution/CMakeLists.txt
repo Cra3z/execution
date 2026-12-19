@@ -252,6 +252,8 @@ target_sources(
                 ${PROJECT_SOURCE_DIR}/include/beman/execution/detail/variant_or_empty.hpp
                 ${PROJECT_SOURCE_DIR}/include/beman/execution/detail/when_all.hpp
                 ${PROJECT_SOURCE_DIR}/include/beman/execution/detail/when_all_with_variant.hpp
+                ${PROJECT_SOURCE_DIR}/include/beman/execution/detail/when_any.hpp
+                ${PROJECT_SOURCE_DIR}/include/beman/execution/detail/when_children.hpp
                 ${PROJECT_SOURCE_DIR}/include/beman/execution/detail/with_await_transform.hpp
                 ${PROJECT_SOURCE_DIR}/include/beman/execution/detail/with_awaitable_senders.hpp
                 ${PROJECT_SOURCE_DIR}/include/beman/execution/detail/with_error.hpp
@@ -501,6 +503,8 @@ if(BEMAN_USE_MODULES)
                     variant_or_empty.cppm
                     when_all.cppm
                     when_all_with_variant.cppm
+                    when_any.cppm
+                    when_children.cppm
                     with_await_transform.cppm
                     with_awaitable_senders.cppm
                     with_error.cppm

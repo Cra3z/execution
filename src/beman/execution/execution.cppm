@@ -89,6 +89,7 @@ import beman.execution.detail.valid_completion_for;
 export import beman.execution.detail.value_types_of_t; // [exec.getcomplsigs], completion signatures
 import beman.execution.detail.when_all;
 import beman.execution.detail.when_all_with_variant;
+import beman.execution.detail.when_any;
 export import beman.execution.detail.with_awaitable_senders; // [exec.with.awaitable.senders]
 export import beman.execution.detail.within;
 import beman.execution.detail.write_env;
@@ -228,6 +229,7 @@ export using ::beman::execution::bulk_unchunked_t;
 //-dk:TODO export using ::beman::execution::split_t;
 export using ::beman::execution::when_all_t;
 export using ::beman::execution::when_all_with_variant_t;
+export using ::beman::execution::when_any_t;
 export using ::beman::execution::into_variant_t;
 export using ::beman::execution::stopped_as_optional_t;
 export using ::beman::execution::stopped_as_error_t;
@@ -248,6 +250,7 @@ export using ::beman::execution::bulk_unchunked;
 //-dk:TODO export using ::beman::execution::split;
 export using ::beman::execution::when_all;
 export using ::beman::execution::when_all_with_variant;
+export using ::beman::execution::when_any;
 export using ::beman::execution::into_variant;
 export using ::beman::execution::stopped_as_optional;
 export using ::beman::execution::stopped_as_error;
